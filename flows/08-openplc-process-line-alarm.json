@@ -1,0 +1,378 @@
+[
+  {
+    "id": "q1a2b3c4d5e60001",
+    "type": "tab",
+    "label": "08 OpenPLC Process Line Alarm",
+    "disabled": false,
+    "info": "Read the independent process-line OpenPLC runtime and emit a temperature-high alarm event only when state changes"
+  },
+  {
+    "id": "q1a2b3c4d5ctrl01",
+    "type": "inject",
+    "z": "q1a2b3c4d5e60001",
+    "name": "Start",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": "0.1",
+    "topic": "",
+    "payload": "start",
+    "payloadType": "str",
+    "x": 160,
+    "y": 40,
+    "wires": [
+      [
+        "q1a2b3c4d5ctrl03"
+      ]
+    ]
+  },
+  {
+    "id": "q1a2b3c4d5ctrl02",
+    "type": "inject",
+    "z": "q1a2b3c4d5e60001",
+    "name": "Stop",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": "0.1",
+    "topic": "",
+    "payload": "stop",
+    "payloadType": "str",
+    "x": 150,
+    "y": 80,
+    "wires": [
+      [
+        "q1a2b3c4d5ctrl03"
+      ]
+    ]
+  },
+  {
+    "id": "q1a2b3c4d5ctrl03",
+    "type": "function",
+    "z": "q1a2b3c4d5e60001",
+    "name": "Set run state",
+    "func": "const command = msg.payload === 'start' ? 'start' : 'stop';\nconst wasRunning = flow.get('flow_enabled') === true;\nconst running = command === 'start';\n\nflow.set('flow_enabled', running);\n\nconst statusMsg = {\n    payload: {\n        flow: '08 OpenPLC Process Line Alarm',\n        command,\n        running,\n        ts: Date.now()\n    }\n};\n\nconst triggerMsg = running && !wasRunning ? { payload: 'tick' } : null;\n\nreturn [statusMsg, triggerMsg];\n",
+    "outputs": 2,
+    "noerr": 0,
+    "initialize": "flow.set('flow_enabled', false);",
+    "finalize": "",
+    "libs": [
+
+    ],
+    "x": 390,
+    "y": 60,
+    "wires": [
+      [
+        "q1a2b3c4d5ctrl04"
+      ],
+      [
+        "q1a2b3c4d5ctrl05"
+      ]
+    ]
+  },
+  {
+    "id": "q1a2b3c4d5ctrl04",
+    "type": "debug",
+    "z": "q1a2b3c4d5e60001",
+    "name": "Run state",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": true,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "payload.running",
+    "statusType": "msg",
+    "x": 620,
+    "y": 60,
+    "wires": [
+
+    ]
+  },
+  {
+    "id": "q1a2b3c4d5ctrl05",
+    "type": "function",
+    "z": "q1a2b3c4d5e60001",
+    "name": "Continue when started",
+    "func": "if (!flow.get('flow_enabled')) {\n    return null;\n}\n\nreturn msg;\n",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [
+
+    ],
+    "x": 430,
+    "y": 140,
+    "wires": [
+      [
+        "q1a2b3c4d5e60002"
+      ]
+    ]
+  },
+  {
+    "id": "q1a2b3c4d5e60002",
+    "type": "function",
+    "z": "q1a2b3c4d5e60001",
+    "name": "Build read request",
+    "func": "msg.payload = {\n    fc: 3,\n    unitid: 1,\n    address: 1024,\n    quantity: 3\n};\n\nreturn msg;\n",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [
+
+    ],
+    "x": 400,
+    "y": 140,
+    "wires": [
+      [
+        "q1a2b3c4d5e60002_getter"
+      ]
+    ]
+  },
+  {
+    "id": "q1a2b3c4d5e60002_getter",
+    "type": "modbus-flex-getter",
+    "z": "q1a2b3c4d5e60001",
+    "name": "Read registers once",
+    "showStatusActivities": false,
+    "showErrors": true,
+    "showWarnings": true,
+    "logIOActivities": false,
+    "server": "q1a2b3c4d5e60101",
+    "useIOFile": false,
+    "ioFile": "",
+    "useIOForPayload": false,
+    "emptyMsgOnFail": false,
+    "keepMsgProperties": true,
+    "delayOnStart": false,
+    "enableDeformedMessages": false,
+    "startDelayTime": "",
+    "x": 640,
+    "y": 140,
+    "wires": [
+      [
+        "q1a2b3c4d5e60003"
+      ],
+      [
+        "q1a2b3c4d5e60007",
+        "q1a2b3c4d5e60002_delay"
+      ]
+    ]
+  },
+  {
+    "id": "q1a2b3c4d5e60002_delay",
+    "type": "delay",
+    "z": "q1a2b3c4d5e60001",
+    "name": "Wait 5s",
+    "pauseType": "delay",
+    "timeout": "5",
+    "timeoutUnits": "seconds",
+    "rate": "1",
+    "nbRateUnits": "1",
+    "rateUnits": "second",
+    "randomFirst": "1",
+    "randomLast": "5",
+    "randomUnits": "seconds",
+    "drop": false,
+    "allowrate": false,
+    "outputs": 1,
+    "x": 730,
+    "y": 200,
+    "wires": [
+      [
+        "q1a2b3c4d5ctrl05"
+      ]
+    ]
+  },
+  {
+    "id": "q1a2b3c4d5e60003",
+    "type": "function",
+    "z": "q1a2b3c4d5e60001",
+    "name": "Emit alarm on state change",
+    "func": "const regs = Array.isArray(msg.payload) ? msg.payload : [];\nconst temperature = regs[0];\nconst pressure = regs[1];\nconst motorRunning = regs[2] === 1;\nconst active = temperature >= 70;\nconst lastActive = context.get('lastActive');\n\nif (lastActive === active) {\n    return null;\n}\n\ncontext.set('lastActive', active);\nmsg.topic = 'v1/factories/factory_demo_01/systems/process_line_a/lines/line_1/devices/openplc_process_1/events/temperature_high';\nmsg.payload = {\n    ts: Date.now(),\n    factory_id: 'factory_demo_01',\n    system_id: 'process_line_a',\n    line_id: 'line_1',\n    device_id: 'openplc_process_1',\n    event_type: 'temperature_high',\n    active: active,\n    severity: active ? 'high' : 'cleared',\n    threshold: 70,\n    snapshot: {\n        temperature: temperature,\n        pressure: pressure,\n        motor_running: motorRunning\n    }\n};\n\nreturn msg;\n",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [
+
+    ],
+    "x": 470,
+    "y": 140,
+    "wires": [
+      [
+        "q1a2b3c4d5e60004",
+        "q1a2b3c4d5e60008",
+        "q1a2b3c4d5e60002_delay"
+      ]
+    ]
+  },
+  {
+    "id": "q1a2b3c4d5e60004",
+    "type": "mqtt out",
+    "z": "q1a2b3c4d5e60001",
+    "name": "Publish to EMQX",
+    "topic": "",
+    "qos": "1",
+    "retain": "",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "q1a2b3c4d5e60102",
+    "x": 730,
+    "y": 140,
+    "wires": [
+
+    ]
+  },
+  {
+    "id": "q1a2b3c4d5e60005",
+    "type": "mqtt in",
+    "z": "q1a2b3c4d5e60001",
+    "name": "Subscribe alarm events",
+    "topic": "v1/factories/factory_demo_01/systems/process_line_a/lines/line_1/devices/openplc_process_1/events/temperature_high",
+    "qos": "0",
+    "datatype": "auto-detect",
+    "broker": "q1a2b3c4d5e60102",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 220,
+    "y": 300,
+    "wires": [
+      [
+        "q1a2b3c4d5e60009"
+      ]
+    ]
+  },
+  {
+    "id": "q1a2b3c4d5e60007",
+    "type": "debug",
+    "z": "q1a2b3c4d5e60001",
+    "name": "Read diagnostic",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": true,
+    "complete": "true",
+    "targetType": "full",
+    "x": 460,
+    "y": 220,
+    "wires": [
+
+    ]
+  },
+  {
+    "id": "q1a2b3c4d5e60008",
+    "type": "debug",
+    "z": "q1a2b3c4d5e60001",
+    "name": "MQTT publish payload",
+    "active": false,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "x": 740,
+    "y": 100,
+    "wires": [
+
+    ]
+  },
+  {
+    "id": "q1a2b3c4d5e60009",
+    "type": "debug",
+    "z": "q1a2b3c4d5e60001",
+    "name": "MQTT received",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "x": 510,
+    "y": 300,
+    "wires": [
+
+    ]
+  },
+  {
+    "id": "q1a2b3c4d5e60101",
+    "type": "modbus-client",
+    "name": "OpenPLC Process Modbus TCP",
+    "clienttype": "tcp",
+    "bufferCommands": true,
+    "stateLogEnabled": false,
+    "queueLogEnabled": false,
+    "failureLogEnabled": true,
+    "tcpHost": "openplc-process",
+    "tcpPort": "502",
+    "tcpType": "DEFAULT",
+    "serialPort": "/dev/ttyUSB0",
+    "serialType": "RTU-BUFFERD",
+    "serialBaudrate": "9600",
+    "serialDatabits": "8",
+    "serialStopbits": "1",
+    "serialParity": "none",
+    "serialConnectionDelay": "100",
+    "serialAsciiResponseStartDelimiter": "0x3A",
+    "unit_id": 1,
+    "commandDelay": 1,
+    "clientTimeout": 1000,
+    "reconnectOnTimeout": true,
+    "reconnectTimeout": 2000,
+    "parallelUnitIdsAllowed": true,
+    "showErrors": true,
+    "showWarnings": true,
+    "showLogs": false
+  },
+  {
+    "id": "q1a2b3c4d5e60102",
+    "type": "mqtt-broker",
+    "name": "Local EMQX",
+    "broker": "emqx",
+    "port": "1883",
+    "clientid": "",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "60",
+    "cleansession": true,
+    "autoUnsubscribe": true,
+    "birthTopic": "",
+    "birthQos": "0",
+    "birthRetain": "false",
+    "birthPayload": "",
+    "birthMsg": {
+    },
+    "closeTopic": "",
+    "closeQos": "0",
+    "closeRetain": "false",
+    "closePayload": "",
+    "closeMsg": {
+    },
+    "willTopic": "",
+    "willQos": "0",
+    "willRetain": "false",
+    "willPayload": "",
+    "willMsg": {
+    },
+    "userProps": "",
+    "sessionExpiry": ""
+  }
+]

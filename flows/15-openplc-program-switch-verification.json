@@ -1,0 +1,285 @@
+[
+  {
+    "id": "u5a2b3c4d5e60001",
+    "type": "tab",
+    "label": "15 OpenPLC Program Switch Verification",
+    "disabled": false,
+    "info": "Verify that switching the OpenPLC program in the Web UI changes the meaning and values of %MW0-%MW2."
+  },
+  {
+    "id": "u5a2b3c4ctl01",
+    "type": "inject",
+    "z": "u5a2b3c4d5e60001",
+    "name": "Start",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": "0.1",
+    "topic": "",
+    "payload": "start",
+    "payloadType": "str",
+    "x": 150,
+    "y": 40,
+    "wires": [
+      [
+        "u5a2b3c4ctl03"
+      ]
+    ]
+  },
+  {
+    "id": "u5a2b3c4ctl02",
+    "type": "inject",
+    "z": "u5a2b3c4d5e60001",
+    "name": "Stop",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": "0.1",
+    "topic": "",
+    "payload": "stop",
+    "payloadType": "str",
+    "x": 150,
+    "y": 80,
+    "wires": [
+      [
+        "u5a2b3c4ctl03"
+      ]
+    ]
+  },
+  {
+    "id": "u5a2b3c4ctl03",
+    "type": "function",
+    "z": "u5a2b3c4d5e60001",
+    "name": "Set run state",
+    "func": "const command = msg.payload === 'start' ? 'start' : 'stop';\nconst wasRunning = flow.get('flow_enabled') === true;\nconst running = command === 'start';\n\nflow.set('flow_enabled', running);\n\nconst statusMsg = {\n    payload: {\n        flow: '15 OpenPLC Program Switch Verification',\n        command,\n        running,\n        ts: Date.now()\n    }\n};\n\nconst triggerMsg = running && !wasRunning ? { payload: 'tick' } : null;\n\nreturn [statusMsg, triggerMsg];\n",
+    "outputs": 2,
+    "noerr": 0,
+    "initialize": "flow.set('flow_enabled', false);",
+    "finalize": "",
+    "libs": [
+
+    ],
+    "x": 390,
+    "y": 60,
+    "wires": [
+      [
+        "u5a2b3c4ctl04"
+      ],
+      [
+        "u5a2b3c4ctl05"
+      ]
+    ]
+  },
+  {
+    "id": "u5a2b3c4ctl04",
+    "type": "debug",
+    "z": "u5a2b3c4d5e60001",
+    "name": "Run state",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": true,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "payload.running",
+    "statusType": "msg",
+    "x": 620,
+    "y": 60,
+    "wires": [
+
+    ]
+  },
+  {
+    "id": "u5a2b3c4d5e60002",
+    "type": "function",
+    "z": "u5a2b3c4d5e60001",
+    "name": "Build read request",
+    "func": "msg.payload = {\n    fc: 3,\n    unitid: 1,\n    address: 1024,\n    quantity: 3\n};\n\nreturn msg;\n",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [
+
+    ],
+    "x": 420,
+    "y": 160,
+    "wires": [
+      [
+        "u5a2b3c4d5e60002_getter"
+      ]
+    ]
+  },
+  {
+    "id": "u5a2b3c4d5e60002_getter",
+    "type": "modbus-flex-getter",
+    "z": "u5a2b3c4d5e60001",
+    "name": "Read registers once",
+    "showStatusActivities": false,
+    "showErrors": true,
+    "showWarnings": true,
+    "logIOActivities": false,
+    "server": "u5a2b3c4d5e60101",
+    "useIOFile": false,
+    "ioFile": "",
+    "useIOForPayload": false,
+    "emptyMsgOnFail": false,
+    "keepMsgProperties": true,
+    "delayOnStart": false,
+    "enableDeformedMessages": false,
+    "startDelayTime": "",
+    "x": 660,
+    "y": 160,
+    "wires": [
+      [
+        "u5a2b3c4d5e60003"
+      ],
+      [
+        "u5a2b3c4d5e60006",
+        "u5a2b3c4d5e60002_delay"
+      ]
+    ]
+  },
+  {
+    "id": "u5a2b3c4d5e60002_delay",
+    "type": "delay",
+    "z": "u5a2b3c4d5e60001",
+    "name": "Wait 5s",
+    "pauseType": "delay",
+    "timeout": "5",
+    "timeoutUnits": "seconds",
+    "rate": "1",
+    "nbRateUnits": "1",
+    "rateUnits": "second",
+    "randomFirst": "1",
+    "randomLast": "5",
+    "randomUnits": "seconds",
+    "drop": false,
+    "allowrate": false,
+    "outputs": 1,
+    "x": 1020,
+    "y": 220,
+    "wires": [
+      [
+        "u5a2b3c4ctl05"
+      ]
+    ]
+  },
+  {
+    "id": "u5a2b3c4ctl05",
+    "type": "function",
+    "z": "u5a2b3c4d5e60001",
+    "name": "Continue when started",
+    "func": "if (!flow.get('flow_enabled')) {\n    return null;\n}\n\nreturn msg;\n",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [
+
+    ],
+    "x": 440,
+    "y": 160,
+    "wires": [
+      [
+        "u5a2b3c4d5e60002"
+      ]
+    ]
+  },
+  {
+    "id": "u5a2b3c4d5e60003",
+    "type": "function",
+    "z": "u5a2b3c4d5e60001",
+    "name": "Interpret switched program payload",
+    "func": "const regs = Array.isArray(msg.payload) ? msg.payload : [];\nconst modeCode = regs[0];\nconst tankLevel = regs[1];\nconst highLevelAlarm = regs[2] === 1;\n\nmsg.payload = {\n    ts: Date.now(),\n    note: 'This flow assumes you uploaded and started program_switch_demo.st in the OpenPLC Programs page.',\n    points: {\n        mode_code: {\n            plc_address: '%MW0',\n            modbus_address: 1024,\n            value: modeCode,\n            meaning: modeCode === 1 ? 'fill' : (modeCode === 2 ? 'mix' : 'drain')\n        },\n        tank_level: {\n            plc_address: '%MW1',\n            modbus_address: 1025,\n            value: tankLevel,\n            unit: 'percent'\n        },\n        high_level_alarm: {\n            plc_address: '%MW2',\n            modbus_address: 1026,\n            value: highLevelAlarm,\n            unit: 'bool'\n        }\n    }\n};\nreturn msg;\n",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [
+
+    ],
+    "x": 760,
+    "y": 160,
+    "wires": [
+      [
+        "u5a2b3c4d5e60007",
+        "u5a2b3c4d5e60002_delay"
+      ]
+    ]
+  },
+  {
+    "id": "u5a2b3c4d5e60006",
+    "type": "debug",
+    "z": "u5a2b3c4d5e60001",
+    "name": "Read diagnostic",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": true,
+    "complete": "true",
+    "targetType": "full",
+    "x": 450,
+    "y": 220,
+    "wires": [
+
+    ]
+  },
+  {
+    "id": "u5a2b3c4d5e60007",
+    "type": "debug",
+    "z": "u5a2b3c4d5e60001",
+    "name": "Program switch payload",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "x": 790,
+    "y": 110,
+    "wires": [
+
+    ]
+  },
+  {
+    "id": "u5a2b3c4d5e60101",
+    "type": "modbus-client",
+    "name": "OpenPLC Runtime Modbus TCP",
+    "clienttype": "tcp",
+    "bufferCommands": true,
+    "stateLogEnabled": false,
+    "queueLogEnabled": false,
+    "failureLogEnabled": true,
+    "tcpHost": "openplc",
+    "tcpPort": "502",
+    "tcpType": "DEFAULT",
+    "serialPort": "/dev/ttyUSB0",
+    "serialType": "RTU-BUFFERD",
+    "serialBaudrate": "9600",
+    "serialDatabits": "8",
+    "serialStopbits": "1",
+    "serialParity": "none",
+    "serialConnectionDelay": "100",
+    "serialAsciiResponseStartDelimiter": "0x3A",
+    "unit_id": 1,
+    "commandDelay": 1,
+    "clientTimeout": 1000,
+    "reconnectOnTimeout": true,
+    "reconnectTimeout": 2000,
+    "parallelUnitIdsAllowed": true,
+    "showErrors": true,
+    "showWarnings": true,
+    "showLogs": false
+  }
+]

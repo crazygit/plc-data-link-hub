@@ -1,0 +1,380 @@
+[
+  {
+    "id": "o1a2b3c4d5e6f001",
+    "type": "tab",
+    "label": "02 OpenPLC Runtime MQTT Demo",
+    "disabled": false,
+    "info": "Manual temperature write -> OpenPLC %MW0 (Modbus holding register 1024) -> read back once -> MQTT publish -> MQTT subscribe"
+  },
+  {
+    "id": "o1a2b3c4d5e6f101",
+    "type": "inject",
+    "z": "o1a2b3c4d5e6f001",
+    "name": "Write Temperature",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": "0.1",
+    "topic": "",
+    "payload": "25",
+    "payloadType": "num",
+    "x": 130,
+    "y": 140,
+    "wires": [
+      [
+        "o1a2b3c4d5e6f102"
+      ]
+    ]
+  },
+  {
+    "id": "o1a2b3c4d5e6f102",
+    "type": "function",
+    "z": "o1a2b3c4d5e6f001",
+    "name": "Build temp write",
+    "func": "const temperature = Number(msg.payload);\n\nif (Number.isNaN(temperature)) {\n    node.error('Temperature must be a number', msg);\n    return null;\n}\n\nmsg.payload = {\n    value: temperature,\n    fc: 6,\n    unitid: 1,\n    address: 1024,\n    quantity: 1\n};\n\nreturn msg;\n",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 340,
+    "y": 140,
+    "wires": [
+      [
+        "o1a2b3c4d5e6f103",
+        "o1a2b3c4d5e6f109"
+      ]
+    ]
+  },
+  {
+    "id": "o1a2b3c4d5e6f103",
+    "type": "modbus-flex-write",
+    "z": "o1a2b3c4d5e6f001",
+    "name": "Write temperature to %MW0",
+    "showStatusActivities": false,
+    "showErrors": true,
+    "showWarnings": true,
+    "server": "o1a2b3c4d5e6f201",
+    "emptyMsgOnFail": false,
+    "keepMsgProperties": true,
+    "delayOnStart": false,
+    "startDelayTime": "",
+    "x": 610,
+    "y": 140,
+    "wires": [
+      [
+        "o1a2b3c4d5e6f104",
+        "o1a2b3c4d5e6f10a"
+      ],
+      [
+        "o1a2b3c4d5e6f10b"
+      ]
+    ]
+  },
+  {
+    "id": "o1a2b3c4d5e6f104",
+    "type": "delay",
+    "z": "o1a2b3c4d5e6f001",
+    "name": "Wait 200ms",
+    "pauseType": "delay",
+    "timeout": "200",
+    "timeoutUnits": "milliseconds",
+    "rate": "1",
+    "nbRateUnits": "1",
+    "rateUnits": "second",
+    "randomFirst": "1",
+    "randomLast": "5",
+    "randomUnits": "seconds",
+    "drop": false,
+    "allowrate": false,
+    "outputs": 1,
+    "x": 840,
+    "y": 140,
+    "wires": [
+      [
+        "o1a2b3c4d5e6f105"
+      ]
+    ]
+  },
+  {
+    "id": "o1a2b3c4d5e6f105",
+    "type": "function",
+    "z": "o1a2b3c4d5e6f001",
+    "name": "Build read request",
+    "func": "msg.payload = {\n    fc: 3,\n    unitid: 1,\n    address: 1024,\n    quantity: 1\n};\n\nreturn msg;\n",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 1060,
+    "y": 140,
+    "wires": [
+      [
+        "o1a2b3c4d5e6f106"
+      ]
+    ]
+  },
+  {
+    "id": "o1a2b3c4d5e6f106",
+    "type": "modbus-flex-getter",
+    "z": "o1a2b3c4d5e6f001",
+    "name": "Read temperature from %MW0",
+    "showStatusActivities": false,
+    "showErrors": true,
+    "showWarnings": true,
+    "logIOActivities": false,
+    "server": "o1a2b3c4d5e6f201",
+    "useIOFile": false,
+    "ioFile": "",
+    "useIOForPayload": false,
+    "emptyMsgOnFail": false,
+    "keepMsgProperties": true,
+    "delayOnStart": false,
+    "enableDeformedMessages": false,
+    "startDelayTime": "",
+    "x": 1310,
+    "y": 140,
+    "wires": [
+      [
+        "o1a2b3c4d5e6f107",
+        "o1a2b3c4d5e6f10c"
+      ],
+      [
+        "o1a2b3c4d5e6f10d"
+      ]
+    ]
+  },
+  {
+    "id": "o1a2b3c4d5e6f107",
+    "type": "function",
+    "z": "o1a2b3c4d5e6f001",
+    "name": "To MQTT payload",
+    "func": "const value = Array.isArray(msg.payload) ? msg.payload[0] : msg.payload;\n\nmsg.topic = 'openplc/demo/temperature';\nmsg.payload = {\n    ts: Date.now(),\n    source: 'openplc',\n    device: 'openplc-runtime-1',\n    point: 'temperature',\n    plcAddress: '%MW0',\n    registerType: 'holding',\n    address: 1024,\n    unitid: 1,\n    value: value,\n    unit: 'C'\n};\n\nreturn msg;\n",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 1550,
+    "y": 140,
+    "wires": [
+      [
+        "o1a2b3c4d5e6f108",
+        "o1a2b3c4d5e6f10e"
+      ]
+    ]
+  },
+  {
+    "id": "o1a2b3c4d5e6f108",
+    "type": "mqtt out",
+    "z": "o1a2b3c4d5e6f001",
+    "name": "Publish to EMQX",
+    "topic": "",
+    "qos": "",
+    "retain": "",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "o1a2b3c4d5e6f202",
+    "x": 1790,
+    "y": 140,
+    "wires": []
+  },
+  {
+    "id": "o1a2b3c4d5e6f110",
+    "type": "mqtt in",
+    "z": "o1a2b3c4d5e6f001",
+    "name": "Subscribe openplc/demo/temperature",
+    "topic": "openplc/demo/temperature",
+    "qos": "0",
+    "datatype": "auto-detect",
+    "broker": "o1a2b3c4d5e6f202",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 250,
+    "y": 320,
+    "wires": [
+      [
+        "o1a2b3c4d5e6f111"
+      ]
+    ]
+  },
+  {
+    "id": "o1a2b3c4d5e6f111",
+    "type": "debug",
+    "z": "o1a2b3c4d5e6f001",
+    "name": "MQTT received",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": true,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "payload.value",
+    "statusType": "msg",
+    "x": 520,
+    "y": 320,
+    "wires": []
+  },
+  {
+    "id": "o1a2b3c4d5e6f109",
+    "type": "debug",
+    "z": "o1a2b3c4d5e6f001",
+    "name": "Write input",
+    "active": false,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "true",
+    "targetType": "full",
+    "x": 580,
+    "y": 80,
+    "wires": []
+  },
+  {
+    "id": "o1a2b3c4d5e6f10a",
+    "type": "debug",
+    "z": "o1a2b3c4d5e6f001",
+    "name": "Write ack",
+    "active": false,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "true",
+    "targetType": "full",
+    "x": 830,
+    "y": 100,
+    "wires": []
+  },
+  {
+    "id": "o1a2b3c4d5e6f10b",
+    "type": "debug",
+    "z": "o1a2b3c4d5e6f001",
+    "name": "Write diagnostic",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": true,
+    "complete": "true",
+    "targetType": "full",
+    "x": 850,
+    "y": 180,
+    "wires": []
+  },
+  {
+    "id": "o1a2b3c4d5e6f10c",
+    "type": "debug",
+    "z": "o1a2b3c4d5e6f001",
+    "name": "Modbus raw",
+    "active": false,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "x": 1540,
+    "y": 100,
+    "wires": []
+  },
+  {
+    "id": "o1a2b3c4d5e6f10d",
+    "type": "debug",
+    "z": "o1a2b3c4d5e6f001",
+    "name": "Read diagnostic",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": true,
+    "complete": "true",
+    "targetType": "full",
+    "x": 1540,
+    "y": 180,
+    "wires": []
+  },
+  {
+    "id": "o1a2b3c4d5e6f10e",
+    "type": "debug",
+    "z": "o1a2b3c4d5e6f001",
+    "name": "MQTT publish payload",
+    "active": false,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "x": 1800,
+    "y": 100,
+    "wires": []
+  },
+  {
+    "id": "o1a2b3c4d5e6f201",
+    "type": "modbus-client",
+    "name": "OpenPLC Runtime Modbus TCP",
+    "clienttype": "tcp",
+    "bufferCommands": true,
+    "stateLogEnabled": false,
+    "queueLogEnabled": false,
+    "failureLogEnabled": true,
+    "tcpHost": "openplc",
+    "tcpPort": "502",
+    "tcpType": "DEFAULT",
+    "serialPort": "/dev/ttyUSB0",
+    "serialType": "RTU-BUFFERD",
+    "serialBaudrate": "9600",
+    "serialDatabits": "8",
+    "serialStopbits": "1",
+    "serialParity": "none",
+    "serialConnectionDelay": "100",
+    "serialAsciiResponseStartDelimiter": "0x3A",
+    "unit_id": 1,
+    "commandDelay": 1,
+    "clientTimeout": 1000,
+    "reconnectOnTimeout": true,
+    "reconnectTimeout": 2000,
+    "parallelUnitIdsAllowed": true,
+    "showErrors": true,
+    "showWarnings": true,
+    "showLogs": false
+  },
+  {
+    "id": "o1a2b3c4d5e6f202",
+    "type": "mqtt-broker",
+    "name": "Local EMQX",
+    "broker": "emqx",
+    "port": "1883",
+    "clientid": "",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "60",
+    "cleansession": true,
+    "autoUnsubscribe": true,
+    "birthTopic": "",
+    "birthQos": "0",
+    "birthRetain": "false",
+    "birthPayload": "",
+    "birthMsg": {},
+    "closeTopic": "",
+    "closeQos": "0",
+    "closeRetain": "false",
+    "closePayload": "",
+    "closeMsg": {},
+    "willTopic": "",
+    "willQos": "0",
+    "willRetain": "false",
+    "willPayload": "",
+    "willMsg": {},
+    "userProps": "",
+    "sessionExpiry": ""
+  }
+]

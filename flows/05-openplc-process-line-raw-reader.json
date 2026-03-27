@@ -1,0 +1,285 @@
+[
+  {
+    "id": "s5a2b3c4d5e60001",
+    "type": "tab",
+    "label": "05 OpenPLC Process Line Raw Reader",
+    "disabled": false,
+    "info": "Read three consecutive registers from the process-line OpenPLC and convert the raw array into named fields for inspection."
+  },
+  {
+    "id": "s5a2b3c4d5ctrl01",
+    "type": "inject",
+    "z": "s5a2b3c4d5e60001",
+    "name": "Start",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": "0.1",
+    "topic": "",
+    "payload": "start",
+    "payloadType": "str",
+    "x": 160,
+    "y": 40,
+    "wires": [
+      [
+        "s5a2b3c4d5ctrl03"
+      ]
+    ]
+  },
+  {
+    "id": "s5a2b3c4d5ctrl02",
+    "type": "inject",
+    "z": "s5a2b3c4d5e60001",
+    "name": "Stop",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": "0.1",
+    "topic": "",
+    "payload": "stop",
+    "payloadType": "str",
+    "x": 150,
+    "y": 80,
+    "wires": [
+      [
+        "s5a2b3c4d5ctrl03"
+      ]
+    ]
+  },
+  {
+    "id": "s5a2b3c4d5ctrl03",
+    "type": "function",
+    "z": "s5a2b3c4d5e60001",
+    "name": "Set run state",
+    "func": "const command = msg.payload === 'start' ? 'start' : 'stop';\nconst wasRunning = flow.get('flow_enabled') === true;\nconst running = command === 'start';\n\nflow.set('flow_enabled', running);\n\nconst statusMsg = {\n    payload: {\n        flow: '05 OpenPLC Process Line Raw Reader',\n        command,\n        running,\n        ts: Date.now()\n    }\n};\n\nconst triggerMsg = running && !wasRunning ? { payload: 'tick' } : null;\n\nreturn [statusMsg, triggerMsg];\n",
+    "outputs": 2,
+    "noerr": 0,
+    "initialize": "flow.set('flow_enabled', false);",
+    "finalize": "",
+    "libs": [
+
+    ],
+    "x": 390,
+    "y": 60,
+    "wires": [
+      [
+        "s5a2b3c4d5ctrl04"
+      ],
+      [
+        "s5a2b3c4d5ctrl05"
+      ]
+    ]
+  },
+  {
+    "id": "s5a2b3c4d5ctrl04",
+    "type": "debug",
+    "z": "s5a2b3c4d5e60001",
+    "name": "Run state",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": true,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "payload.running",
+    "statusType": "msg",
+    "x": 620,
+    "y": 60,
+    "wires": [
+
+    ]
+  },
+  {
+    "id": "s5a2b3c4d5ctrl05",
+    "type": "function",
+    "z": "s5a2b3c4d5e60001",
+    "name": "Continue when started",
+    "func": "if (!flow.get('flow_enabled')) {\n    return null;\n}\n\nreturn msg;\n",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [
+
+    ],
+    "x": 430,
+    "y": 140,
+    "wires": [
+      [
+        "s5a2b3c4d5e60002"
+      ]
+    ]
+  },
+  {
+    "id": "s5a2b3c4d5e60002",
+    "type": "function",
+    "z": "s5a2b3c4d5e60001",
+    "name": "Build read request",
+    "func": "msg.payload = {\n    fc: 3,\n    unitid: 1,\n    address: 1024,\n    quantity: 3\n};\n\nreturn msg;\n",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [
+
+    ],
+    "x": 400,
+    "y": 140,
+    "wires": [
+      [
+        "s5a2b3c4d5e60002_getter"
+      ]
+    ]
+  },
+  {
+    "id": "s5a2b3c4d5e60002_getter",
+    "type": "modbus-flex-getter",
+    "z": "s5a2b3c4d5e60001",
+    "name": "Read registers once",
+    "showStatusActivities": false,
+    "showErrors": true,
+    "showWarnings": true,
+    "logIOActivities": false,
+    "server": "s5a2b3c4d5e60101",
+    "useIOFile": false,
+    "ioFile": "",
+    "useIOForPayload": false,
+    "emptyMsgOnFail": false,
+    "keepMsgProperties": true,
+    "delayOnStart": false,
+    "enableDeformedMessages": false,
+    "startDelayTime": "",
+    "x": 640,
+    "y": 140,
+    "wires": [
+      [
+        "s5a2b3c4d5e60003"
+      ],
+      [
+        "s5a2b3c4d5e60005",
+        "s5a2b3c4d5e60002_delay"
+      ]
+    ]
+  },
+  {
+    "id": "s5a2b3c4d5e60002_delay",
+    "type": "delay",
+    "z": "s5a2b3c4d5e60001",
+    "name": "Wait 5s",
+    "pauseType": "delay",
+    "timeout": "5",
+    "timeoutUnits": "seconds",
+    "rate": "1",
+    "nbRateUnits": "1",
+    "rateUnits": "second",
+    "randomFirst": "1",
+    "randomLast": "5",
+    "randomUnits": "seconds",
+    "drop": false,
+    "allowrate": false,
+    "outputs": 1,
+    "x": 710,
+    "y": 200,
+    "wires": [
+      [
+        "s5a2b3c4d5ctrl05"
+      ]
+    ]
+  },
+  {
+    "id": "s5a2b3c4d5e60003",
+    "type": "function",
+    "z": "s5a2b3c4d5e60001",
+    "name": "Map raw registers to points",
+    "func": "const regs = Array.isArray(msg.payload) ? msg.payload : [];\n\nmsg.payload = {\n    sampledAt: Date.now(),\n    registers: {\n        temperature: { plcAddress: '%MW0', address: 1024, value: regs[0], unit: 'C' },\n        pressure: { plcAddress: '%MW1', address: 1025, value: regs[1], unit: 'kPa' },\n        motorRunning: { plcAddress: '%MW2', address: 1026, value: regs[2] === 1, rawValue: regs[2], unit: 'bool' }\n    }\n};\n\nreturn msg;\n",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [
+
+    ],
+    "x": 450,
+    "y": 140,
+    "wires": [
+      [
+        "s5a2b3c4d5e60004",
+        "s5a2b3c4d5e60002_delay"
+      ]
+    ]
+  },
+  {
+    "id": "s5a2b3c4d5e60004",
+    "type": "debug",
+    "z": "s5a2b3c4d5e60001",
+    "name": "Mapped process values",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "x": 730,
+    "y": 120,
+    "wires": [
+
+    ]
+  },
+  {
+    "id": "s5a2b3c4d5e60005",
+    "type": "debug",
+    "z": "s5a2b3c4d5e60001",
+    "name": "Read diagnostic",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": true,
+    "complete": "true",
+    "targetType": "full",
+    "x": 450,
+    "y": 180,
+    "wires": [
+
+    ]
+  },
+  {
+    "id": "s5a2b3c4d5e60101",
+    "type": "modbus-client",
+    "name": "OpenPLC Process Modbus TCP",
+    "clienttype": "tcp",
+    "bufferCommands": true,
+    "stateLogEnabled": false,
+    "queueLogEnabled": false,
+    "failureLogEnabled": true,
+    "tcpHost": "openplc-process",
+    "tcpPort": "502",
+    "tcpType": "DEFAULT",
+    "serialPort": "/dev/ttyUSB0",
+    "serialType": "RTU-BUFFERD",
+    "serialBaudrate": "9600",
+    "serialDatabits": "8",
+    "serialStopbits": "1",
+    "serialParity": "none",
+    "serialConnectionDelay": "100",
+    "serialAsciiResponseStartDelimiter": "0x3A",
+    "unit_id": 1,
+    "commandDelay": 1,
+    "clientTimeout": 1000,
+    "reconnectOnTimeout": true,
+    "reconnectTimeout": 2000,
+    "parallelUnitIdsAllowed": true,
+    "showErrors": true,
+    "showWarnings": true,
+    "showLogs": false
+  }
+]

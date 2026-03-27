@@ -1,0 +1,396 @@
+[
+  {
+    "id": "u2a2b3c4d5e60001",
+    "type": "tab",
+    "label": "12 OpenPLC Slave Device Telemetry",
+    "disabled": false,
+    "info": "Publish telemetry from OpenPLC Slave Devices mapped on %IW100-%IW102 after a real slave device is configured in the OpenPLC Web UI."
+  },
+  {
+    "id": "u2a2b3c4ctl01",
+    "type": "inject",
+    "z": "u2a2b3c4d5e60001",
+    "name": "Start",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": "0.1",
+    "topic": "",
+    "payload": "start",
+    "payloadType": "str",
+    "x": 160,
+    "y": 40,
+    "wires": [
+      [
+        "u2a2b3c4ctl03"
+      ]
+    ]
+  },
+  {
+    "id": "u2a2b3c4ctl02",
+    "type": "inject",
+    "z": "u2a2b3c4d5e60001",
+    "name": "Stop",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": "0.1",
+    "topic": "",
+    "payload": "stop",
+    "payloadType": "str",
+    "x": 150,
+    "y": 80,
+    "wires": [
+      [
+        "u2a2b3c4ctl03"
+      ]
+    ]
+  },
+  {
+    "id": "u2a2b3c4ctl03",
+    "type": "function",
+    "z": "u2a2b3c4d5e60001",
+    "name": "Set run state",
+    "func": "const command = msg.payload === 'start' ? 'start' : 'stop';\nconst wasRunning = flow.get('flow_enabled') === true;\nconst running = command === 'start';\n\nflow.set('flow_enabled', running);\n\nconst statusMsg = {\n    payload: {\n        flow: '12 OpenPLC Slave Device Telemetry',\n        command,\n        running,\n        ts: Date.now()\n    }\n};\n\nconst triggerMsg = running && !wasRunning ? { payload: 'tick' } : null;\n\nreturn [statusMsg, triggerMsg];\n",
+    "outputs": 2,
+    "noerr": 0,
+    "initialize": "flow.set('flow_enabled', false);",
+    "finalize": "",
+    "libs": [
+
+    ],
+    "x": 390,
+    "y": 60,
+    "wires": [
+      [
+        "u2a2b3c4ctl04"
+      ],
+      [
+        "u2a2b3c4ctl05"
+      ]
+    ]
+  },
+  {
+    "id": "u2a2b3c4ctl04",
+    "type": "debug",
+    "z": "u2a2b3c4d5e60001",
+    "name": "Run state",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": true,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "payload.running",
+    "statusType": "msg",
+    "x": 620,
+    "y": 60,
+    "wires": [
+
+    ]
+  },
+  {
+    "id": "u2a2b3c4d5e60002",
+    "type": "function",
+    "z": "u2a2b3c4d5e60001",
+    "name": "Build read request",
+    "func": "msg.payload = {\n    fc: 4,\n    unitid: 1,\n    address: 100,\n    quantity: 3\n};\n\nreturn msg;\n",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [
+
+    ],
+    "x": 410,
+    "y": 160,
+    "wires": [
+      [
+        "u2a2b3c4d5e60002_getter"
+      ]
+    ]
+  },
+  {
+    "id": "u2a2b3c4d5e60002_getter",
+    "type": "modbus-flex-getter",
+    "z": "u2a2b3c4d5e60001",
+    "name": "Read registers once",
+    "showStatusActivities": false,
+    "showErrors": true,
+    "showWarnings": true,
+    "logIOActivities": false,
+    "server": "u2a2b3c4d5e60101",
+    "useIOFile": false,
+    "ioFile": "",
+    "useIOForPayload": false,
+    "emptyMsgOnFail": false,
+    "keepMsgProperties": true,
+    "delayOnStart": false,
+    "enableDeformedMessages": false,
+    "startDelayTime": "",
+    "x": 650,
+    "y": 160,
+    "wires": [
+      [
+        "u2a2b3c4d5e60003",
+        "u2a2b3c4d5e60006"
+      ],
+      [
+        "u2a2b3c4d5e60007",
+        "u2a2b3c4d5e60002_delay"
+      ]
+    ]
+  },
+  {
+    "id": "u2a2b3c4d5e60002_delay",
+    "type": "delay",
+    "z": "u2a2b3c4d5e60001",
+    "name": "Wait 5s",
+    "pauseType": "delay",
+    "timeout": "5",
+    "timeoutUnits": "seconds",
+    "rate": "1",
+    "nbRateUnits": "1",
+    "rateUnits": "second",
+    "randomFirst": "1",
+    "randomLast": "5",
+    "randomUnits": "seconds",
+    "drop": false,
+    "allowrate": false,
+    "outputs": 1,
+    "x": 970,
+    "y": 220,
+    "wires": [
+      [
+        "u2a2b3c4ctl05"
+      ]
+    ]
+  },
+  {
+    "id": "u2a2b3c4ctl05",
+    "type": "function",
+    "z": "u2a2b3c4d5e60001",
+    "name": "Continue when started",
+    "func": "if (!flow.get('flow_enabled')) {\n    return null;\n}\n\nreturn msg;\n",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [
+
+    ],
+    "x": 430,
+    "y": 160,
+    "wires": [
+      [
+        "u2a2b3c4d5e60002"
+      ]
+    ]
+  },
+  {
+    "id": "u2a2b3c4d5e60003",
+    "type": "function",
+    "z": "u2a2b3c4d5e60001",
+    "name": "Build slave-device telemetry",
+    "func": "const regs = Array.isArray(msg.payload) ? msg.payload : [];\nmsg.topic = 'v1/factories/factory_demo_01/systems/process_line_a/gateways/openplc_master_1/slave_devices/process_line_ir/telemetry';\nmsg.payload = {\n    ts: Date.now(),\n    factory_id: 'factory_demo_01',\n    system_id: 'process_line_a',\n    gateway_id: 'openplc_master_1',\n    slave_device_id: 'process_line_ir',\n    source: 'openplc_slave_devices',\n    points: {\n        iw100: { plc_address: '%IW100', modbus_address: 100, value: regs[0], unit: 'raw' },\n        iw101: { plc_address: '%IW101', modbus_address: 101, value: regs[1], unit: 'raw' },\n        iw102: { plc_address: '%IW102', modbus_address: 102, value: regs[2], unit: 'raw' }\n    }\n};\nreturn msg;\n",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [
+
+    ],
+    "x": 710,
+    "y": 160,
+    "wires": [
+      [
+        "u2a2b3c4d5e60004",
+        "u2a2b3c4d5e60008",
+        "u2a2b3c4d5e60002_delay"
+      ]
+    ]
+  },
+  {
+    "id": "u2a2b3c4d5e60004",
+    "type": "mqtt out",
+    "z": "u2a2b3c4d5e60001",
+    "name": "Publish to EMQX",
+    "topic": "",
+    "qos": "1",
+    "retain": "",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "u2a2b3c4d5e60102",
+    "x": 1000,
+    "y": 160,
+    "wires": [
+
+    ]
+  },
+  {
+    "id": "u2a2b3c4d5e60005",
+    "type": "mqtt in",
+    "z": "u2a2b3c4d5e60001",
+    "name": "Subscribe slave-device telemetry",
+    "topic": "v1/factories/factory_demo_01/systems/process_line_a/gateways/openplc_master_1/slave_devices/process_line_ir/telemetry",
+    "qos": "0",
+    "datatype": "auto-detect",
+    "broker": "u2a2b3c4d5e60102",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 330,
+    "y": 320,
+    "wires": [
+      [
+        "u2a2b3c4d5e60009"
+      ]
+    ]
+  },
+  {
+    "id": "u2a2b3c4d5e60006",
+    "type": "debug",
+    "z": "u2a2b3c4d5e60001",
+    "name": "Modbus raw",
+    "active": false,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "x": 700,
+    "y": 120,
+    "wires": [
+
+    ]
+  },
+  {
+    "id": "u2a2b3c4d5e60007",
+    "type": "debug",
+    "z": "u2a2b3c4d5e60001",
+    "name": "Read diagnostic",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": true,
+    "complete": "true",
+    "targetType": "full",
+    "x": 430,
+    "y": 220,
+    "wires": [
+
+    ]
+  },
+  {
+    "id": "u2a2b3c4d5e60008",
+    "type": "debug",
+    "z": "u2a2b3c4d5e60001",
+    "name": "MQTT publish payload",
+    "active": false,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "x": 1010,
+    "y": 120,
+    "wires": [
+
+    ]
+  },
+  {
+    "id": "u2a2b3c4d5e60009",
+    "type": "debug",
+    "z": "u2a2b3c4d5e60001",
+    "name": "MQTT received",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "x": 600,
+    "y": 320,
+    "wires": [
+
+    ]
+  },
+  {
+    "id": "u2a2b3c4d5e60101",
+    "type": "modbus-client",
+    "name": "OpenPLC Runtime Modbus TCP",
+    "clienttype": "tcp",
+    "bufferCommands": true,
+    "stateLogEnabled": false,
+    "queueLogEnabled": false,
+    "failureLogEnabled": true,
+    "tcpHost": "openplc",
+    "tcpPort": "502",
+    "tcpType": "DEFAULT",
+    "serialPort": "/dev/ttyUSB0",
+    "serialType": "RTU-BUFFERD",
+    "serialBaudrate": "9600",
+    "serialDatabits": "8",
+    "serialStopbits": "1",
+    "serialParity": "none",
+    "serialConnectionDelay": "100",
+    "serialAsciiResponseStartDelimiter": "0x3A",
+    "unit_id": 1,
+    "commandDelay": 1,
+    "clientTimeout": 1000,
+    "reconnectOnTimeout": true,
+    "reconnectTimeout": 2000,
+    "parallelUnitIdsAllowed": true,
+    "showErrors": true,
+    "showWarnings": true,
+    "showLogs": false
+  },
+  {
+    "id": "u2a2b3c4d5e60102",
+    "type": "mqtt-broker",
+    "name": "Local EMQX",
+    "broker": "emqx",
+    "port": "1883",
+    "clientid": "",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "60",
+    "cleansession": true,
+    "autoUnsubscribe": true,
+    "birthTopic": "",
+    "birthQos": "0",
+    "birthRetain": "false",
+    "birthPayload": "",
+    "birthMsg": {
+    },
+    "closeTopic": "",
+    "closeQos": "0",
+    "closeRetain": "false",
+    "closePayload": "",
+    "closeMsg": {
+    },
+    "willTopic": "",
+    "willQos": "0",
+    "willRetain": "false",
+    "willPayload": "",
+    "willMsg": {
+    },
+    "userProps": "",
+    "sessionExpiry": ""
+  }
+]

@@ -1,0 +1,380 @@
+[
+  {
+    "id": "u3a2b3c4d5e60001",
+    "type": "tab",
+    "label": "13 OpenPLC Slave Device Holding Register Writer",
+    "disabled": false,
+    "info": "Manually write a value to %QW100 through OpenPLC and read it back after a real Slave Device is configured in the OpenPLC Web UI."
+  },
+  {
+    "id": "u3a2b3c4d5e60002",
+    "type": "inject",
+    "z": "u3a2b3c4d5e60001",
+    "name": "Write %QW100",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": "0.1",
+    "topic": "",
+    "payload": "123",
+    "payloadType": "num",
+    "x": 140,
+    "y": 140,
+    "wires": [
+      [
+        "u3a2b3c4d5e60003"
+      ]
+    ]
+  },
+  {
+    "id": "u3a2b3c4d5e60003",
+    "type": "function",
+    "z": "u3a2b3c4d5e60001",
+    "name": "Build slave-device write",
+    "func": "const value = Number(msg.payload);\n\nif (Number.isNaN(value)) {\n    node.error('Value must be a number', msg);\n    return null;\n}\n\nmsg.inputValue = value;\nmsg.payload = {\n    value: value,\n    fc: 6,\n    unitid: 1,\n    address: 100,\n    quantity: 1\n};\n\nreturn msg;\n",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 360,
+    "y": 140,
+    "wires": [
+      [
+        "u3a2b3c4d5e60004",
+        "u3a2b3c4d5e60010"
+      ]
+    ]
+  },
+  {
+    "id": "u3a2b3c4d5e60004",
+    "type": "modbus-flex-write",
+    "z": "u3a2b3c4d5e60001",
+    "name": "Write value to %QW100",
+    "showStatusActivities": false,
+    "showErrors": true,
+    "showWarnings": true,
+    "server": "u3a2b3c4d5e60101",
+    "emptyMsgOnFail": false,
+    "keepMsgProperties": true,
+    "delayOnStart": false,
+    "startDelayTime": "",
+    "x": 630,
+    "y": 140,
+    "wires": [
+      [
+        "u3a2b3c4d5e60005",
+        "u3a2b3c4d5e60011"
+      ],
+      [
+        "u3a2b3c4d5e60012"
+      ]
+    ]
+  },
+  {
+    "id": "u3a2b3c4d5e60005",
+    "type": "delay",
+    "z": "u3a2b3c4d5e60001",
+    "name": "Wait 200ms",
+    "pauseType": "delay",
+    "timeout": "200",
+    "timeoutUnits": "milliseconds",
+    "rate": "1",
+    "nbRateUnits": "1",
+    "rateUnits": "second",
+    "randomFirst": "1",
+    "randomLast": "5",
+    "randomUnits": "seconds",
+    "drop": false,
+    "allowrate": false,
+    "outputs": 1,
+    "x": 850,
+    "y": 140,
+    "wires": [
+      [
+        "u3a2b3c4d5e60006"
+      ]
+    ]
+  },
+  {
+    "id": "u3a2b3c4d5e60006",
+    "type": "function",
+    "z": "u3a2b3c4d5e60001",
+    "name": "Build readback request",
+    "func": "msg.payload = {\n    value: msg.inputValue,\n    fc: 3,\n    unitid: 1,\n    address: 100,\n    quantity: 1\n};\n\nreturn msg;\n",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 1080,
+    "y": 140,
+    "wires": [
+      [
+        "u3a2b3c4d5e60007"
+      ]
+    ]
+  },
+  {
+    "id": "u3a2b3c4d5e60007",
+    "type": "modbus-flex-getter",
+    "z": "u3a2b3c4d5e60001",
+    "name": "Read value from %QW100",
+    "showStatusActivities": false,
+    "showErrors": true,
+    "showWarnings": true,
+    "logIOActivities": false,
+    "server": "u3a2b3c4d5e60101",
+    "useIOFile": false,
+    "ioFile": "",
+    "useIOForPayload": false,
+    "emptyMsgOnFail": false,
+    "keepMsgProperties": true,
+    "delayOnStart": false,
+    "enableDeformedMessages": false,
+    "startDelayTime": "",
+    "x": 1310,
+    "y": 140,
+    "wires": [
+      [
+        "u3a2b3c4d5e60008",
+        "u3a2b3c4d5e60013"
+      ],
+      [
+        "u3a2b3c4d5e60014"
+      ]
+    ]
+  },
+  {
+    "id": "u3a2b3c4d5e60008",
+    "type": "function",
+    "z": "u3a2b3c4d5e60001",
+    "name": "Build write verification payload",
+    "func": "const value = Array.isArray(msg.payload) ? msg.payload[0] : msg.payload;\n\nmsg.topic = 'v1/factories/factory_demo_01/systems/process_line_a/gateways/openplc_master_1/slave_devices/process_line_ir/holding_write_ack';\nmsg.payload = {\n    ts: Date.now(),\n    factory_id: 'factory_demo_01',\n    system_id: 'process_line_a',\n    gateway_id: 'openplc_master_1',\n    slave_device_id: 'process_line_ir',\n    point: {\n        plc_address: '%QW100',\n        modbus_address: 100,\n        requested_value: msg.inputValue,\n        readback_value: value,\n        unit: 'raw'\n    },\n    note: 'Requires Slave Device config with Holding Registers - Write (%QW100) start 0 size 1 or more'\n};\n\nreturn msg;\n",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 1570,
+    "y": 140,
+    "wires": [
+      [
+        "u3a2b3c4d5e60009",
+        "u3a2b3c4d5e60015"
+      ]
+    ]
+  },
+  {
+    "id": "u3a2b3c4d5e60009",
+    "type": "mqtt out",
+    "z": "u3a2b3c4d5e60001",
+    "name": "Publish to EMQX",
+    "topic": "",
+    "qos": "1",
+    "retain": "",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "u3a2b3c4d5e60102",
+    "x": 1830,
+    "y": 140,
+    "wires": []
+  },
+  {
+    "id": "u3a2b3c4d5e60016",
+    "type": "mqtt in",
+    "z": "u3a2b3c4d5e60001",
+    "name": "Subscribe write verification",
+    "topic": "v1/factories/factory_demo_01/systems/process_line_a/gateways/openplc_master_1/slave_devices/process_line_ir/holding_write_ack",
+    "qos": "0",
+    "datatype": "auto-detect",
+    "broker": "u3a2b3c4d5e60102",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 320,
+    "y": 320,
+    "wires": [
+      [
+        "u3a2b3c4d5e60017"
+      ]
+    ]
+  },
+  {
+    "id": "u3a2b3c4d5e60017",
+    "type": "debug",
+    "z": "u3a2b3c4d5e60001",
+    "name": "MQTT received",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": true,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "payload.point.readback_value",
+    "statusType": "msg",
+    "x": 600,
+    "y": 320,
+    "wires": []
+  },
+  {
+    "id": "u3a2b3c4d5e60010",
+    "type": "debug",
+    "z": "u3a2b3c4d5e60001",
+    "name": "Write input",
+    "active": false,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "true",
+    "targetType": "full",
+    "x": 610,
+    "y": 80,
+    "wires": []
+  },
+  {
+    "id": "u3a2b3c4d5e60011",
+    "type": "debug",
+    "z": "u3a2b3c4d5e60001",
+    "name": "Write ack",
+    "active": false,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "true",
+    "targetType": "full",
+    "x": 840,
+    "y": 100,
+    "wires": []
+  },
+  {
+    "id": "u3a2b3c4d5e60012",
+    "type": "debug",
+    "z": "u3a2b3c4d5e60001",
+    "name": "Write diagnostic",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": true,
+    "complete": "true",
+    "targetType": "full",
+    "x": 830,
+    "y": 220,
+    "wires": []
+  },
+  {
+    "id": "u3a2b3c4d5e60013",
+    "type": "debug",
+    "z": "u3a2b3c4d5e60001",
+    "name": "Modbus raw",
+    "active": false,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "x": 1560,
+    "y": 100,
+    "wires": []
+  },
+  {
+    "id": "u3a2b3c4d5e60014",
+    "type": "debug",
+    "z": "u3a2b3c4d5e60001",
+    "name": "Read diagnostic",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": true,
+    "complete": "true",
+    "targetType": "full",
+    "x": 1550,
+    "y": 220,
+    "wires": []
+  },
+  {
+    "id": "u3a2b3c4d5e60015",
+    "type": "debug",
+    "z": "u3a2b3c4d5e60001",
+    "name": "MQTT publish payload",
+    "active": false,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "x": 1840,
+    "y": 100,
+    "wires": []
+  },
+  {
+    "id": "u3a2b3c4d5e60101",
+    "type": "modbus-client",
+    "name": "OpenPLC Runtime Modbus TCP",
+    "clienttype": "tcp",
+    "bufferCommands": true,
+    "stateLogEnabled": false,
+    "queueLogEnabled": false,
+    "failureLogEnabled": true,
+    "tcpHost": "openplc",
+    "tcpPort": "502",
+    "tcpType": "DEFAULT",
+    "serialPort": "/dev/ttyUSB0",
+    "serialType": "RTU-BUFFERD",
+    "serialBaudrate": "9600",
+    "serialDatabits": "8",
+    "serialStopbits": "1",
+    "serialParity": "none",
+    "serialConnectionDelay": "100",
+    "serialAsciiResponseStartDelimiter": "0x3A",
+    "unit_id": 1,
+    "commandDelay": 1,
+    "clientTimeout": 1000,
+    "reconnectOnTimeout": true,
+    "reconnectTimeout": 2000,
+    "parallelUnitIdsAllowed": true,
+    "showErrors": true,
+    "showWarnings": true,
+    "showLogs": false
+  },
+  {
+    "id": "u3a2b3c4d5e60102",
+    "type": "mqtt-broker",
+    "name": "Local EMQX",
+    "broker": "emqx",
+    "port": "1883",
+    "clientid": "",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "60",
+    "cleansession": true,
+    "autoUnsubscribe": true,
+    "birthTopic": "",
+    "birthQos": "0",
+    "birthRetain": "false",
+    "birthPayload": "",
+    "birthMsg": {},
+    "closeTopic": "",
+    "closeQos": "0",
+    "closeRetain": "false",
+    "closePayload": "",
+    "closeMsg": {},
+    "willTopic": "",
+    "willQos": "0",
+    "willRetain": "false",
+    "willPayload": "",
+    "willMsg": {},
+    "userProps": "",
+    "sessionExpiry": ""
+  }
+]

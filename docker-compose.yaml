@@ -1,0 +1,126 @@
+services:
+  emqx:
+    image: emqx/emqx-enterprise:6.1.1
+    container_name: emqx
+    hostname: broker01.example.com
+    restart: unless-stopped
+    ports:
+      - "1883:1883"
+      - "1884:1884"
+      - "8883:8883"
+      - "18083:18083"
+    environment:
+      EMQX_NODE__NAME: emqx@broker01.example.com
+    volumes:
+      - ${PWD}/volumes/emqx/data:/opt/emqx/data
+      - ${PWD}/volumes/emqx/log:/opt/emqx/log
+    networks:
+      - plc-lab
+    healthcheck:
+      test: ["CMD", "/opt/emqx/bin/emqx_ctl", "status"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  node-red:
+    image: nodered/node-red
+    container_name: mynodered
+    restart: unless-stopped
+    ports:
+      - "1880:1880"
+    volumes:
+      - node-red-data:/data
+      - ${PWD}/flows:/seed/flows:ro
+    networks:
+      - plc-lab
+    entrypoint:
+      - /bin/sh
+      - -lc
+      - cd /data && if [ ! -f flows.json ] && [ -d /seed/flows ]; then rm -f /data/.flows.json.backup && node -e "const fs=require('fs'); const path='/seed/flows'; const files=fs.readdirSync(path).filter(name=>name.endsWith('.json')).sort(); const merged=[]; for (const file of files) { const content=JSON.parse(fs.readFileSync(path + '/' + file, 'utf8')); if (!Array.isArray(content)) throw new Error(file + ' must contain a JSON array'); merged.push(...content); } fs.writeFileSync('/data/flows.json', JSON.stringify(merged, null, 2));"; fi && if [ ! -d node_modules/node-red-contrib-modbus ]; then npm install node-red-contrib-modbus; fi && exec node /usr/src/node-red/node_modules/node-red/red.js --userDir /data
+
+  modbus:
+    image: oitc/modbus-server:latest
+    container_name: modbus
+    restart: unless-stopped
+    ports:
+      - "5020:5020"
+    volumes:
+      - ${PWD}/scripts/modbus-server.json:/app/modbus_server.json:ro
+    networks:
+      plc-lab:
+        ipv4_address: 172.28.0.5
+
+  openplc:
+    image: tuttas/openplc_v3
+    container_name: openplc
+    platform: linux/amd64
+    restart: unless-stopped
+    privileged: true
+    ports:
+      - "8081:8080"
+      - "5021:502"
+    volumes:
+      - ${PWD}/scripts/openplc-entrypoint.sh:/openplc-entrypoint.sh:ro
+      - ${PWD}/openplc-programs:/seed/openplc-programs:ro
+    environment:
+      OPENPLC_PROGRAM_FILE: auto_temperature.st
+      OPENPLC_PROGRAM_NAME: Auto Temperature Demo
+      OPENPLC_PROGRAM_DESCRIPTION: Automatically increments %MW0 once per second and wraps from 80 back to 20
+    networks:
+      - plc-lab
+    entrypoint:
+      - /bin/sh
+      - /openplc-entrypoint.sh
+
+  openplc-seed:
+    image: tuttas/openplc_v3
+    container_name: openplc-seed
+    platform: linux/amd64
+    restart: "no"
+    depends_on:
+      - openplc
+    volumes:
+      - ${PWD}/scripts/openplc-seed-slave-device.py:/openplc-seed-slave-device.py:ro
+    environment:
+      OPENPLC_BASE_URL: http://openplc:8080
+      OPENPLC_USERNAME: openplc
+      OPENPLC_PASSWORD: openplc
+      OPENPLC_SLAVE_DEVICE_NAME: modbus_default_slave
+      OPENPLC_SLAVE_DEVICE_IP: 172.28.0.5
+    networks:
+      - plc-lab
+    entrypoint:
+      - python2
+      - /openplc-seed-slave-device.py
+
+  openplc-process:
+    image: tuttas/openplc_v3
+    container_name: openplc-process
+    platform: linux/amd64
+    restart: unless-stopped
+    privileged: true
+    ports:
+      - "8082:8080"
+      - "5022:502"
+    volumes:
+      - ${PWD}/scripts/openplc-entrypoint.sh:/openplc-entrypoint.sh:ro
+      - ${PWD}/openplc-programs:/seed/openplc-programs:ro
+    environment:
+      OPENPLC_PROGRAM_FILE: process_line_demo.st
+      OPENPLC_PROGRAM_NAME: Process Line Demo
+      OPENPLC_PROGRAM_DESCRIPTION: Generates temperature, pressure, and motor running status for a process line demo
+    networks:
+      - plc-lab
+    entrypoint:
+      - /bin/sh
+      - /openplc-entrypoint.sh
+
+networks:
+  plc-lab:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24
+
+volumes:
+  node-red-data:

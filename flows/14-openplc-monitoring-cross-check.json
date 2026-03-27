@@ -1,0 +1,420 @@
+[
+  {
+    "id": "u4a2b3c4d5e60001",
+    "type": "tab",
+    "label": "14 OpenPLC Monitoring Cross-Check",
+    "disabled": false,
+    "info": "Cross-check values shown in the OpenPLC Monitoring page against Node-RED reads of %IW100-%IW102 and %QW100."
+  },
+  {
+    "id": "u4a2b3c4ctl01",
+    "type": "inject",
+    "z": "u4a2b3c4d5e60001",
+    "name": "Start",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": "0.1",
+    "topic": "",
+    "payload": "start",
+    "payloadType": "str",
+    "x": 150,
+    "y": 40,
+    "wires": [
+      [
+        "u4a2b3c4ctl03"
+      ]
+    ]
+  },
+  {
+    "id": "u4a2b3c4ctl02",
+    "type": "inject",
+    "z": "u4a2b3c4d5e60001",
+    "name": "Stop",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": "0.1",
+    "topic": "",
+    "payload": "stop",
+    "payloadType": "str",
+    "x": 150,
+    "y": 80,
+    "wires": [
+      [
+        "u4a2b3c4ctl03"
+      ]
+    ]
+  },
+  {
+    "id": "u4a2b3c4ctl03",
+    "type": "function",
+    "z": "u4a2b3c4d5e60001",
+    "name": "Set run state",
+    "func": "const command = msg.payload === 'start' ? 'start' : 'stop';\nconst wasRunning = flow.get('flow_enabled') === true;\nconst running = command === 'start';\n\nflow.set('flow_enabled', running);\n\nconst statusMsg = {\n    payload: {\n        flow: '14 OpenPLC Monitoring Cross-Check',\n        command,\n        running,\n        ts: Date.now()\n    }\n};\n\nconst triggerMsg = running && !wasRunning ? { payload: 'tick' } : null;\n\nreturn [statusMsg, triggerMsg];\n",
+    "outputs": 2,
+    "noerr": 0,
+    "initialize": "flow.set('flow_enabled', false);",
+    "finalize": "",
+    "libs": [
+
+    ],
+    "x": 390,
+    "y": 60,
+    "wires": [
+      [
+        "u4a2b3c4ctl04"
+      ],
+      [
+        "u4a2b3c4ctl05",
+        "u4a2b3c4ctl06"
+      ]
+    ]
+  },
+  {
+    "id": "u4a2b3c4ctl04",
+    "type": "debug",
+    "z": "u4a2b3c4d5e60001",
+    "name": "Run state",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": true,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "payload.running",
+    "statusType": "msg",
+    "x": 620,
+    "y": 60,
+    "wires": [
+
+    ]
+  },
+  {
+    "id": "u4a2b3c4d5e60002",
+    "type": "function",
+    "z": "u4a2b3c4d5e60001",
+    "name": "Build read request",
+    "func": "msg.payload = {\n    fc: 4,\n    unitid: 1,\n    address: 100,\n    quantity: 3\n};\n\nreturn msg;\n",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [
+
+    ],
+    "x": 420,
+    "y": 160,
+    "wires": [
+      [
+        "u4a2b3c4d5e60002_getter"
+      ]
+    ]
+  },
+  {
+    "id": "u4a2b3c4d5e60002_getter",
+    "type": "modbus-flex-getter",
+    "z": "u4a2b3c4d5e60001",
+    "name": "Read register block once",
+    "showStatusActivities": false,
+    "showErrors": true,
+    "showWarnings": true,
+    "logIOActivities": false,
+    "server": "u4a2b3c4d5e60101",
+    "useIOFile": false,
+    "ioFile": "",
+    "useIOForPayload": false,
+    "emptyMsgOnFail": false,
+    "keepMsgProperties": true,
+    "delayOnStart": false,
+    "enableDeformedMessages": false,
+    "startDelayTime": "",
+    "x": 660,
+    "y": 160,
+    "wires": [
+      [
+        "u4a2b3c4d5e60003",
+        "u4a2b3c4d5e60002_delay"
+      ],
+      [
+        "u4a2b3c4d5e60008",
+        "u4a2b3c4d5e60002_delay"
+      ]
+    ]
+  },
+  {
+    "id": "u4a2b3c4d5e60002_delay",
+    "type": "delay",
+    "z": "u4a2b3c4d5e60001",
+    "name": "Wait 5s",
+    "pauseType": "delay",
+    "timeout": "5",
+    "timeoutUnits": "seconds",
+    "rate": "1",
+    "nbRateUnits": "1",
+    "rateUnits": "second",
+    "randomFirst": "1",
+    "randomLast": "5",
+    "randomUnits": "seconds",
+    "drop": false,
+    "allowrate": false,
+    "outputs": 1,
+    "x": 990,
+    "y": 220,
+    "wires": [
+      [
+        "u4a2b3c4ctl05"
+      ]
+    ]
+  },
+  {
+    "id": "u4a2b3c4ctl05",
+    "type": "function",
+    "z": "u4a2b3c4d5e60001",
+    "name": "Continue input read when started",
+    "func": "if (!flow.get('flow_enabled')) {\n    return null;\n}\n\nreturn msg;\n",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [
+
+    ],
+    "x": 480,
+    "y": 160,
+    "wires": [
+      [
+        "u4a2b3c4d5e60002"
+      ]
+    ]
+  },
+  {
+    "id": "u4a2b3c4d5e60003",
+    "type": "function",
+    "z": "u4a2b3c4d5e60001",
+    "name": "Store %IW snapshot",
+    "func": "const regs = Array.isArray(msg.payload) ? msg.payload : [];\nflow.set('monitor_iw_snapshot', {\n    iw100: regs[0],\n    iw101: regs[1],\n    iw102: regs[2],\n    ts: Date.now()\n});\nreturn null;\n",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [
+
+    ],
+    "x": 730,
+    "y": 160,
+    "wires": [
+
+    ]
+  },
+  {
+    "id": "u4a2b3c4d5e60004",
+    "type": "function",
+    "z": "u4a2b3c4d5e60001",
+    "name": "Build read request",
+    "func": "msg.payload = {\n    fc: 3,\n    unitid: 1,\n    address: 100,\n    quantity: 1\n};\n\nreturn msg;\n",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [
+
+    ],
+    "x": 410,
+    "y": 260,
+    "wires": [
+      [
+        "u4a2b3c4d5e60004_getter"
+      ]
+    ]
+  },
+  {
+    "id": "u4a2b3c4d5e60004_getter",
+    "type": "modbus-flex-getter",
+    "z": "u4a2b3c4d5e60001",
+    "name": "Read register block once",
+    "showStatusActivities": false,
+    "showErrors": true,
+    "showWarnings": true,
+    "logIOActivities": false,
+    "server": "u4a2b3c4d5e60101",
+    "useIOFile": false,
+    "ioFile": "",
+    "useIOForPayload": false,
+    "emptyMsgOnFail": false,
+    "keepMsgProperties": true,
+    "delayOnStart": false,
+    "enableDeformedMessages": false,
+    "startDelayTime": "",
+    "x": 650,
+    "y": 260,
+    "wires": [
+      [
+        "u4a2b3c4d5e60005"
+      ],
+      [
+        "u4a2b3c4d5e60009",
+        "u4a2b3c4d5e60004_delay"
+      ]
+    ]
+  },
+  {
+    "id": "u4a2b3c4d5e60004_delay",
+    "type": "delay",
+    "z": "u4a2b3c4d5e60001",
+    "name": "Wait 5s",
+    "pauseType": "delay",
+    "timeout": "5",
+    "timeoutUnits": "seconds",
+    "rate": "1",
+    "nbRateUnits": "1",
+    "rateUnits": "second",
+    "randomFirst": "1",
+    "randomLast": "5",
+    "randomUnits": "seconds",
+    "drop": false,
+    "allowrate": false,
+    "outputs": 1,
+    "x": 1030,
+    "y": 320,
+    "wires": [
+      [
+        "u4a2b3c4ctl06"
+      ]
+    ]
+  },
+  {
+    "id": "u4a2b3c4ctl06",
+    "type": "function",
+    "z": "u4a2b3c4d5e60001",
+    "name": "Continue output read when started",
+    "func": "if (!flow.get('flow_enabled')) {\n    return null;\n}\n\nreturn msg;\n",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [
+
+    ],
+    "x": 480,
+    "y": 260,
+    "wires": [
+      [
+        "u4a2b3c4d5e60004"
+      ]
+    ]
+  },
+  {
+    "id": "u4a2b3c4d5e60005",
+    "type": "function",
+    "z": "u4a2b3c4d5e60001",
+    "name": "Build monitoring cross-check payload",
+    "func": "const holding = Array.isArray(msg.payload) ? msg.payload[0] : msg.payload;\nconst iw = flow.get('monitor_iw_snapshot') || {};\nmsg.payload = {\n    ts: Date.now(),\n    source: 'openplc_monitoring_cross_check',\n    note: 'Compare these values with the OpenPLC Monitoring page for %IW100-%IW102 and %QW100',\n    monitoring_view: {\n        iw100: { plc_address: '%IW100', modbus_address: 100, value: iw.iw100 },\n        iw101: { plc_address: '%IW101', modbus_address: 101, value: iw.iw101 },\n        iw102: { plc_address: '%IW102', modbus_address: 102, value: iw.iw102 },\n        qw100: { plc_address: '%QW100', modbus_address: 100, value: holding }\n    }\n};\nreturn msg;\n",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [
+
+    ],
+    "x": 770,
+    "y": 260,
+    "wires": [
+      [
+        "u4a2b3c4d5e60007",
+        "u4a2b3c4d5e60004_delay"
+      ]
+    ]
+  },
+  {
+    "id": "u4a2b3c4d5e60007",
+    "type": "debug",
+    "z": "u4a2b3c4d5e60001",
+    "name": "Monitoring cross-check payload",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "x": 1070,
+    "y": 260,
+    "wires": [
+
+    ]
+  },
+  {
+    "id": "u4a2b3c4d5e60008",
+    "type": "debug",
+    "z": "u4a2b3c4d5e60001",
+    "name": "Input read diagnostic",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": true,
+    "complete": "true",
+    "targetType": "full",
+    "x": 500,
+    "y": 220,
+    "wires": [
+
+    ]
+  },
+  {
+    "id": "u4a2b3c4d5e60009",
+    "type": "debug",
+    "z": "u4a2b3c4d5e60001",
+    "name": "Output read diagnostic",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": true,
+    "complete": "true",
+    "targetType": "full",
+    "x": 500,
+    "y": 320,
+    "wires": [
+
+    ]
+  },
+  {
+    "id": "u4a2b3c4d5e60101",
+    "type": "modbus-client",
+    "name": "OpenPLC Runtime Modbus TCP",
+    "clienttype": "tcp",
+    "bufferCommands": true,
+    "stateLogEnabled": false,
+    "queueLogEnabled": false,
+    "failureLogEnabled": true,
+    "tcpHost": "openplc",
+    "tcpPort": "502",
+    "tcpType": "DEFAULT",
+    "serialPort": "/dev/ttyUSB0",
+    "serialType": "RTU-BUFFERD",
+    "serialBaudrate": "9600",
+    "serialDatabits": "8",
+    "serialStopbits": "1",
+    "serialParity": "none",
+    "serialConnectionDelay": "100",
+    "serialAsciiResponseStartDelimiter": "0x3A",
+    "unit_id": 1,
+    "commandDelay": 1,
+    "clientTimeout": 1000,
+    "reconnectOnTimeout": true,
+    "reconnectTimeout": 2000,
+    "parallelUnitIdsAllowed": true,
+    "showErrors": true,
+    "showWarnings": true,
+    "showLogs": false
+  }
+]

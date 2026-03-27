@@ -1,0 +1,169 @@
+[
+  {
+    "id": "u1a2b3c4d5e60001",
+    "type": "tab",
+    "label": "11 OpenPLC Slave Device Input Register Reader",
+    "disabled": false,
+    "info": "Read OpenPLC-mapped input registers from %IW100-%IW102 once. The repo's default modbus slave preloads input registers 0-2 with 11, 22, 33 for verification."
+  },
+  {
+    "id": "u1a2b3c4ctl01",
+    "type": "inject",
+    "z": "u1a2b3c4d5e60001",
+    "name": "Read once",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": "0.1",
+    "topic": "",
+    "payload": "read",
+    "payloadType": "str",
+    "x": 170,
+    "y": 80,
+    "wires": [
+      [
+        "u1a2b3c4d5e60002"
+      ]
+    ]
+  },
+  {
+    "id": "u1a2b3c4d5e60002",
+    "type": "function",
+    "z": "u1a2b3c4d5e60001",
+    "name": "Build read request",
+    "func": "msg.payload = {\n    fc: 4,\n    unitid: 1,\n    address: 100,\n    quantity: 3\n};\n\nreturn msg;\n",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [
+
+    ],
+    "x": 410,
+    "y": 160,
+    "wires": [
+      [
+        "u1a2b3c4d5e60002_getter"
+      ]
+    ]
+  },
+  {
+    "id": "u1a2b3c4d5e60002_getter",
+    "type": "modbus-flex-getter",
+    "z": "u1a2b3c4d5e60001",
+    "name": "Read registers once",
+    "showStatusActivities": false,
+    "showErrors": true,
+    "showWarnings": true,
+    "logIOActivities": false,
+    "server": "u1a2b3c4d5e60101",
+    "useIOFile": false,
+    "ioFile": "",
+    "useIOForPayload": false,
+    "emptyMsgOnFail": false,
+    "keepMsgProperties": true,
+    "delayOnStart": false,
+    "enableDeformedMessages": false,
+    "startDelayTime": "",
+    "x": 650,
+    "y": 160,
+    "wires": [
+      [
+        "u1a2b3c4d5e60003"
+      ],
+      [
+        "u1a2b3c4d5e60006"
+      ]
+    ]
+  },
+  {
+    "id": "u1a2b3c4d5e60003",
+    "type": "function",
+    "z": "u1a2b3c4d5e60001",
+    "name": "Map slave-device input registers",
+    "func": "const regs = Array.isArray(msg.payload) ? msg.payload : [];\nmsg.payload = {\n    ts: Date.now(),\n    gateway_id: 'openplc_master_1',\n    source: 'openplc_slave_devices',\n    note: 'Requires a Slave Device configured in OpenPLC Web UI with Input Registers start 0 size 3. The repo modbus service preloads IR0-IR2 as 11, 22, 33.',\n    points: {\n        iw100: { plc_address: '%IW100', modbus_address: 100, value: regs[0], expected_value: 11, unit: 'raw' },\n        iw101: { plc_address: '%IW101', modbus_address: 101, value: regs[1], expected_value: 22, unit: 'raw' },\n        iw102: { plc_address: '%IW102', modbus_address: 102, value: regs[2], expected_value: 33, unit: 'raw' }\n    }\n};\nreturn msg;\n",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [
+
+    ],
+    "x": 710,
+    "y": 160,
+    "wires": [
+      [
+        "u1a2b3c4d5e60007"
+      ]
+    ]
+  },
+  {
+    "id": "u1a2b3c4d5e60006",
+    "type": "debug",
+    "z": "u1a2b3c4d5e60001",
+    "name": "Read diagnostic",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": true,
+    "complete": "true",
+    "targetType": "full",
+    "x": 430,
+    "y": 220,
+    "wires": [
+
+    ]
+  },
+  {
+    "id": "u1a2b3c4d5e60007",
+    "type": "debug",
+    "z": "u1a2b3c4d5e60001",
+    "name": "Mapped slave-device values",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "x": 760,
+    "y": 110,
+    "wires": [
+
+    ]
+  },
+  {
+    "id": "u1a2b3c4d5e60101",
+    "type": "modbus-client",
+    "name": "OpenPLC Runtime Modbus TCP",
+    "clienttype": "tcp",
+    "bufferCommands": true,
+    "stateLogEnabled": false,
+    "queueLogEnabled": false,
+    "failureLogEnabled": true,
+    "tcpHost": "openplc",
+    "tcpPort": "502",
+    "tcpType": "DEFAULT",
+    "serialPort": "/dev/ttyUSB0",
+    "serialType": "RTU-BUFFERD",
+    "serialBaudrate": "9600",
+    "serialDatabits": "8",
+    "serialStopbits": "1",
+    "serialParity": "none",
+    "serialConnectionDelay": "100",
+    "serialAsciiResponseStartDelimiter": "0x3A",
+    "unit_id": 1,
+    "commandDelay": 1,
+    "clientTimeout": 1000,
+    "reconnectOnTimeout": true,
+    "reconnectTimeout": 2000,
+    "parallelUnitIdsAllowed": true,
+    "showErrors": true,
+    "showWarnings": true,
+    "showLogs": false
+  }
+]

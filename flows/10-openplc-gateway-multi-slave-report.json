@@ -1,0 +1,566 @@
+[
+  {
+    "id": "m1a2b3c4d5e60001",
+    "type": "tab",
+    "label": "10 OpenPLC Gateway Multi Logical-Slave Report",
+    "disabled": false,
+    "info": "Collect telemetry from two independent Modbus data sources and publish a gateway report with multiple logical-slave abstractions."
+  },
+  {
+    "id": "m1a2b3c4ctl01",
+    "type": "inject",
+    "z": "m1a2b3c4d5e60001",
+    "name": "Start",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": "0.1",
+    "topic": "",
+    "payload": "start",
+    "payloadType": "str",
+    "x": 150,
+    "y": 40,
+    "wires": [
+      [
+        "m1a2b3c4ctl03"
+      ]
+    ]
+  },
+  {
+    "id": "m1a2b3c4ctl02",
+    "type": "inject",
+    "z": "m1a2b3c4d5e60001",
+    "name": "Stop",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": "0.1",
+    "topic": "",
+    "payload": "stop",
+    "payloadType": "str",
+    "x": 150,
+    "y": 80,
+    "wires": [
+      [
+        "m1a2b3c4ctl03"
+      ]
+    ]
+  },
+  {
+    "id": "m1a2b3c4ctl03",
+    "type": "function",
+    "z": "m1a2b3c4d5e60001",
+    "name": "Set run state",
+    "func": "const command = msg.payload === 'start' ? 'start' : 'stop';\nconst wasRunning = flow.get('flow_enabled') === true;\nconst running = command === 'start';\n\nflow.set('flow_enabled', running);\n\nconst statusMsg = {\n    payload: {\n        flow: '10 OpenPLC Gateway Multi Logical-Slave Report',\n        command,\n        running,\n        ts: Date.now()\n    }\n};\n\nconst triggerMsg = running && !wasRunning ? { payload: 'tick' } : null;\n\nreturn [statusMsg, triggerMsg];\n",
+    "outputs": 2,
+    "noerr": 0,
+    "initialize": "flow.set('flow_enabled', false);",
+    "finalize": "",
+    "libs": [
+
+    ],
+    "x": 390,
+    "y": 60,
+    "wires": [
+      [
+        "m1a2b3c4ctl04"
+      ],
+      [
+        "m1a2b3c4ctl05",
+        "m1a2b3c4ctl06"
+      ]
+    ]
+  },
+  {
+    "id": "m1a2b3c4ctl04",
+    "type": "debug",
+    "z": "m1a2b3c4d5e60001",
+    "name": "Run state",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": true,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "payload.running",
+    "statusType": "msg",
+    "x": 620,
+    "y": 60,
+    "wires": [
+
+    ]
+  },
+  {
+    "id": "m1a2b3c4ctl05",
+    "type": "function",
+    "z": "m1a2b3c4d5e60001",
+    "name": "Continue logical source plc_01 when started",
+    "func": "if (!flow.get('flow_enabled')) {\n    return null;\n}\n\nreturn msg;\n",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [
+
+    ],
+    "x": 470,
+    "y": 120,
+    "wires": [
+      [
+        "m1a2b3c4d5e60002"
+      ]
+    ]
+  },
+  {
+    "id": "m1a2b3c4ctl06",
+    "type": "function",
+    "z": "m1a2b3c4d5e60001",
+    "name": "Continue logical source plc_02 when started",
+    "func": "if (!flow.get('flow_enabled')) {\n    return null;\n}\n\nreturn msg;\n",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [
+
+    ],
+    "x": 470,
+    "y": 220,
+    "wires": [
+      [
+        "m1a2b3c4d5e60004"
+      ]
+    ]
+  },
+  {
+    "id": "m1a2b3c4d5e60002",
+    "type": "function",
+    "z": "m1a2b3c4d5e60001",
+    "name": "Build read request",
+    "func": "msg.payload = {\n    fc: 3,\n    unitid: 1,\n    address: 1024,\n    quantity: 1\n};\n\nreturn msg;\n",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [
+
+    ],
+    "x": 420,
+    "y": 120,
+    "wires": [
+      [
+        "m1a2b3c4d5e60002_getter"
+      ]
+    ]
+  },
+  {
+    "id": "m1a2b3c4d5e60002_getter",
+    "type": "modbus-flex-getter",
+    "z": "m1a2b3c4d5e60001",
+    "name": "Read logical source once",
+    "showStatusActivities": false,
+    "showErrors": true,
+    "showWarnings": true,
+    "logIOActivities": false,
+    "server": "m1a2b3c4d5e60101",
+    "useIOFile": false,
+    "ioFile": "",
+    "useIOForPayload": false,
+    "emptyMsgOnFail": false,
+    "keepMsgProperties": true,
+    "delayOnStart": false,
+    "enableDeformedMessages": false,
+    "startDelayTime": "",
+    "x": 660,
+    "y": 120,
+    "wires": [
+      [
+        "m1a2b3c4d5e60003"
+      ],
+      [
+        "m1a2b3c4d5e60009",
+        "m1a2b3c4d5e60002_delay"
+      ]
+    ]
+  },
+  {
+    "id": "m1a2b3c4d5e60002_delay",
+    "type": "delay",
+    "z": "m1a2b3c4d5e60001",
+    "name": "Wait 5s",
+    "pauseType": "delay",
+    "timeout": "5",
+    "timeoutUnits": "seconds",
+    "rate": "1",
+    "nbRateUnits": "1",
+    "rateUnits": "second",
+    "randomFirst": "1",
+    "randomLast": "5",
+    "randomUnits": "seconds",
+    "drop": false,
+    "allowrate": false,
+    "outputs": 1,
+    "x": 720,
+    "y": 180,
+    "wires": [
+      [
+        "m1a2b3c4ctl05"
+      ]
+    ]
+  },
+  {
+    "id": "m1a2b3c4d5e60003",
+    "type": "function",
+    "z": "m1a2b3c4d5e60001",
+    "name": "Map logical slave plc_01",
+    "func": "const regs = Array.isArray(msg.payload) ? msg.payload : [];\nconst temperatureRaw = regs[0] || 0;\n\nmsg.logical_slave = {\n    slave_id: 'plc_01',\n    protocol: 'modbus_tcp',\n    address: 'openplc:502',\n    status: 'online',\n    collected_at: new Date().toISOString(),\n    sensors: [\n        {\n            sensor_id: 'temp_01',\n            name: 'boiler_outlet_temp',\n            type: 'temperature',\n            unit: 'C',\n            quality: 'good',\n            vars: {\n                plc_address: '%MW0',\n                modbus_address: 1024,\n                value: temperatureRaw,\n                raw_value: temperatureRaw,\n                alarm_high: 70,\n                alarm_low: 15\n            }\n        }\n    ]\n};\n\nreturn msg;\n",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [
+
+    ],
+    "x": 460,
+    "y": 120,
+    "wires": [
+      [
+        "m1a2b3c4d5e60007",
+        "m1a2b3c4d5e60002_delay"
+      ]
+    ]
+  },
+  {
+    "id": "m1a2b3c4d5e60004",
+    "type": "function",
+    "z": "m1a2b3c4d5e60001",
+    "name": "Build read request",
+    "func": "msg.payload = {\n    fc: 3,\n    unitid: 1,\n    address: 1024,\n    quantity: 3\n};\n\nreturn msg;\n",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [
+
+    ],
+    "x": 420,
+    "y": 220,
+    "wires": [
+      [
+        "m1a2b3c4d5e60004_getter"
+      ]
+    ]
+  },
+  {
+    "id": "m1a2b3c4d5e60004_getter",
+    "type": "modbus-flex-getter",
+    "z": "m1a2b3c4d5e60001",
+    "name": "Read logical source once",
+    "showStatusActivities": false,
+    "showErrors": true,
+    "showWarnings": true,
+    "logIOActivities": false,
+    "server": "m1a2b3c4d5e60102",
+    "useIOFile": false,
+    "ioFile": "",
+    "useIOForPayload": false,
+    "emptyMsgOnFail": false,
+    "keepMsgProperties": true,
+    "delayOnStart": false,
+    "enableDeformedMessages": false,
+    "startDelayTime": "",
+    "x": 660,
+    "y": 220,
+    "wires": [
+      [
+        "m1a2b3c4d5e60005"
+      ],
+      [
+        "m1a2b3c4d5e60010",
+        "m1a2b3c4d5e60004_delay"
+      ]
+    ]
+  },
+  {
+    "id": "m1a2b3c4d5e60004_delay",
+    "type": "delay",
+    "z": "m1a2b3c4d5e60001",
+    "name": "Wait 5s",
+    "pauseType": "delay",
+    "timeout": "5",
+    "timeoutUnits": "seconds",
+    "rate": "1",
+    "nbRateUnits": "1",
+    "rateUnits": "second",
+    "randomFirst": "1",
+    "randomLast": "5",
+    "randomUnits": "seconds",
+    "drop": false,
+    "allowrate": false,
+    "outputs": 1,
+    "x": 720,
+    "y": 280,
+    "wires": [
+      [
+        "m1a2b3c4ctl06"
+      ]
+    ]
+  },
+  {
+    "id": "m1a2b3c4d5e60005",
+    "type": "function",
+    "z": "m1a2b3c4d5e60001",
+    "name": "Map logical slave plc_02",
+    "func": "const regs = Array.isArray(msg.payload) ? msg.payload : [];\nconst temperatureRaw = regs[0] || 0;\nconst pressureRaw = regs[1] || 0;\nconst motorRunningRaw = regs[2] || 0;\n\nmsg.logical_slave = {\n    slave_id: 'plc_02',\n    protocol: 'modbus_tcp',\n    address: 'openplc-process:502',\n    status: 'online',\n    collected_at: new Date().toISOString(),\n    sensors: [\n        {\n            sensor_id: 'temp_02',\n            name: 'process_line_temperature',\n            type: 'temperature',\n            unit: 'C',\n            quality: 'good',\n            vars: {\n                plc_address: '%MW0',\n                modbus_address: 1024,\n                value: temperatureRaw,\n                raw_value: temperatureRaw,\n                alarm_high: 70,\n                alarm_low: 15\n            }\n        },\n        {\n            sensor_id: 'pressure_01',\n            name: 'process_line_pressure',\n            type: 'pressure',\n            unit: 'kPa',\n            quality: 'good',\n            vars: {\n                plc_address: '%MW1',\n                modbus_address: 1025,\n                value: pressureRaw,\n                raw_value: pressureRaw,\n                alarm_high: 260,\n                alarm_low: 120\n            }\n        },\n        {\n            sensor_id: 'motor_01',\n            name: 'circulation_motor_status',\n            type: 'status',\n            unit: 'bool',\n            quality: 'good',\n            vars: {\n                plc_address: '%MW2',\n                modbus_address: 1026,\n                value: motorRunningRaw === 1,\n                raw_value: motorRunningRaw,\n                expected_running_below_temp: 65\n            }\n        }\n    ]\n};\n\nreturn msg;\n",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [
+
+    ],
+    "x": 460,
+    "y": 220,
+    "wires": [
+      [
+        "m1a2b3c4d5e60007",
+        "m1a2b3c4d5e60004_delay"
+      ]
+    ]
+  },
+  {
+    "id": "m1a2b3c4d5e60007",
+    "type": "function",
+    "z": "m1a2b3c4d5e60001",
+    "name": "Build multi logical-slave report",
+    "func": "let bootTs = flow.get('gateway_boot_ts');\nif (!bootTs) {\n    bootTs = Date.now();\n    flow.set('gateway_boot_ts', bootTs);\n}\n\nconst logicalSlave = msg.logical_slave;\nif (!logicalSlave || !logicalSlave.slave_id) {\n    return null;\n}\n\nflow.set('logical_slave_' + logicalSlave.slave_id, logicalSlave);\nconst logicalSlave1 = flow.get('logical_slave_plc_01');\nconst logicalSlave2 = flow.get('logical_slave_plc_02');\n\nif (!logicalSlave1 || !logicalSlave2) {\n    return null;\n}\n\nfunction uuidv4() {\n    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {\n        const r = Math.random() * 16 | 0;\n        const v = c === 'x' ? r : (r & 0x3 | 0x8);\n        return v.toString(16);\n    });\n}\n\nmsg.topic = 'v1/factories/factory_demo_01/systems/mixed_process_area_a/gateways/gw_001/reports/multi_slave';\nmsg.payload = {\n    ts: new Date().toISOString(),\n    factory_id: 'factory_demo_01',\n    system_id: 'mixed_process_area_a',\n    gateway_id: 'gw_001',\n    message_id: uuidv4(),\n    config_version: '2026.03.25-02',\n    report_type: 'periodic',\n    interval_sec: 5,\n    gateway: {\n        model: 'edge-gateway-v2',\n        firmware_version: '1.8.3-demo',\n        ip: 'node-red@docker',\n        uptime_sec: Math.floor((Date.now() - bootTs) / 1000)\n    },\n    logical_slaves: [logicalSlave1, logicalSlave2]\n};\n\nreturn msg;\n",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [
+
+    ],
+    "x": 760,
+    "y": 170,
+    "wires": [
+      [
+        "m1a2b3c4d5e60008",
+        "m1a2b3c4d5e60011"
+      ]
+    ]
+  },
+  {
+    "id": "m1a2b3c4d5e60008",
+    "type": "mqtt out",
+    "z": "m1a2b3c4d5e60001",
+    "name": "Publish to EMQX",
+    "topic": "",
+    "qos": "1",
+    "retain": "",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "m1a2b3c4d5e60103",
+    "x": 1020,
+    "y": 170,
+    "wires": [
+
+    ]
+  },
+  {
+    "id": "m1a2b3c4d5e60009",
+    "type": "debug",
+    "z": "m1a2b3c4d5e60001",
+    "name": "plc_01 diagnostic",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": true,
+    "complete": "true",
+    "targetType": "full",
+    "x": 470,
+    "y": 80,
+    "wires": [
+
+    ]
+  },
+  {
+    "id": "m1a2b3c4d5e60010",
+    "type": "debug",
+    "z": "m1a2b3c4d5e60001",
+    "name": "plc_02 diagnostic",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": true,
+    "complete": "true",
+    "targetType": "full",
+    "x": 470,
+    "y": 280,
+    "wires": [
+
+    ]
+  },
+  {
+    "id": "m1a2b3c4d5e60011",
+    "type": "debug",
+    "z": "m1a2b3c4d5e60001",
+    "name": "MQTT publish payload",
+    "active": false,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "x": 1030,
+    "y": 130,
+    "wires": [
+
+    ]
+  },
+  {
+    "id": "m1a2b3c4d5e60012",
+    "type": "mqtt in",
+    "z": "m1a2b3c4d5e60001",
+    "name": "Subscribe multi logical-slave reports",
+    "topic": "v1/factories/factory_demo_01/systems/mixed_process_area_a/gateways/gw_001/reports/multi_slave",
+    "qos": "0",
+    "datatype": "auto-detect",
+    "broker": "m1a2b3c4d5e60103",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 290,
+    "y": 380,
+    "wires": [
+      [
+        "m1a2b3c4d5e60013"
+      ]
+    ]
+  },
+  {
+    "id": "m1a2b3c4d5e60013",
+    "type": "debug",
+    "z": "m1a2b3c4d5e60001",
+    "name": "MQTT received",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "x": 560,
+    "y": 380,
+    "wires": [
+
+    ]
+  },
+  {
+    "id": "m1a2b3c4d5e60101",
+    "type": "modbus-client",
+    "name": "OpenPLC Auto Modbus TCP",
+    "clienttype": "tcp",
+    "bufferCommands": true,
+    "stateLogEnabled": false,
+    "queueLogEnabled": false,
+    "failureLogEnabled": true,
+    "tcpHost": "openplc",
+    "tcpPort": "502",
+    "tcpType": "DEFAULT",
+    "serialPort": "/dev/ttyUSB0",
+    "serialType": "RTU-BUFFERD",
+    "serialBaudrate": "9600",
+    "serialDatabits": "8",
+    "serialStopbits": "1",
+    "serialParity": "none",
+    "serialConnectionDelay": "100",
+    "serialAsciiResponseStartDelimiter": "0x3A",
+    "unit_id": 1,
+    "commandDelay": 1,
+    "clientTimeout": 1000,
+    "reconnectOnTimeout": true,
+    "reconnectTimeout": 2000,
+    "parallelUnitIdsAllowed": true,
+    "showErrors": true,
+    "showWarnings": true,
+    "showLogs": false
+  },
+  {
+    "id": "m1a2b3c4d5e60102",
+    "type": "modbus-client",
+    "name": "OpenPLC Process Modbus TCP",
+    "clienttype": "tcp",
+    "bufferCommands": true,
+    "stateLogEnabled": false,
+    "queueLogEnabled": false,
+    "failureLogEnabled": true,
+    "tcpHost": "openplc-process",
+    "tcpPort": "502",
+    "tcpType": "DEFAULT",
+    "serialPort": "/dev/ttyUSB0",
+    "serialType": "RTU-BUFFERD",
+    "serialBaudrate": "9600",
+    "serialDatabits": "8",
+    "serialStopbits": "1",
+    "serialParity": "none",
+    "serialConnectionDelay": "100",
+    "serialAsciiResponseStartDelimiter": "0x3A",
+    "unit_id": 1,
+    "commandDelay": 1,
+    "clientTimeout": 1000,
+    "reconnectOnTimeout": true,
+    "reconnectTimeout": 2000,
+    "parallelUnitIdsAllowed": true,
+    "showErrors": true,
+    "showWarnings": true,
+    "showLogs": false
+  },
+  {
+    "id": "m1a2b3c4d5e60103",
+    "type": "mqtt-broker",
+    "name": "Local EMQX",
+    "broker": "emqx",
+    "port": "1883",
+    "clientid": "",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "60",
+    "cleansession": true,
+    "autoUnsubscribe": true,
+    "birthTopic": "",
+    "birthQos": "0",
+    "birthRetain": "false",
+    "birthPayload": "",
+    "birthMsg": {
+    },
+    "closeTopic": "",
+    "closeQos": "0",
+    "closeRetain": "false",
+    "closePayload": "",
+    "closeMsg": {
+    },
+    "willTopic": "",
+    "willQos": "0",
+    "willRetain": "false",
+    "willPayload": "",
+    "willMsg": {
+    },
+    "userProps": "",
+    "sessionExpiry": ""
+  }
+]
